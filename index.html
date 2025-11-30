@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bangla Text Processor</title>
+    <style>
+        /* Basic reset and mobile-friendly setup */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Use a clean, readable system font */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            padding: 1rem;
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        main {
+            max-width: 900px; /* Limits width on desktop, full-width on mobile */
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        h1 {
+            text-align: center;
+            color: #005a31;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* --- Settings Row --- */
+        #settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 10px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        
+        .limit-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .limit-group label {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        #limitInput {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            text-align: center;
+        }
+        
+        #darkModeToggle {
+            background: none;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1.5rem;
+            line-height: 1;
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+        
+        /* --- Input Area with Paste/Clear Buttons --- */
+        .input-area {
+            position: relative;
+        }
+        
+        .input-controls {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 10;
+            display: flex;
+            gap: 6px;
+        }
+        
+        .input-area-btn {
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        #clearButton {
+            background-color: #f8d7da;
+            color: #721c24;
+            border-color: #f5c6cb;
+        }
+        #clearButton:hover {
+            background-color: #f1c0c5;
+        }
+
+        /* Styling for textareas */
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1.1rem; /* Larger font for easy reading */
+            line-height: 1.6;
+            font-family: "Siyam Rupali", "Kalpurush", system-ui, sans-serif;
+            background-color: #ffffff;
+        }
+        
+        #inputText {
+            padding-top: 2.2rem; /* Make space for buttons */
+        }
+
+        /* --- Find/Replace Box --- */
+        #find-replace-box {
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            gap: 0.5rem;
+            background-color: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 0.5rem;
+        }
+        .find-replace-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+        #find-replace-box input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        .find-replace-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+        #performReplaceButton {
+            background-color: #d9534f;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+        }
+        #closeFindReplaceButton {
+            background-color: #777;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+        }
+
+        /* Styling for the main buttons */
+        .button-row {
+            display: grid;
+            gap: 0.5rem;
+            /* Responsive grid for multiple buttons */
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        }
+
+        button {
+            padding: 14px 8px; /* Adjusted padding */
+            font-size: 0.95rem; /* Adjusted font size */
+            font-weight: bold;
+            background-color: #007a43;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #005a31;
+        }
+        
+        /* NEW: Clean Process Button */
+        #processCleanButton {
+            background-color: #007a75;
+        }
+        #processCleanButton:hover {
+            background-color: #005a57;
+        }
+        
+        #rebalanceButton {
+            background-color: #004a9e;
+        }
+        #rebalanceButton:hover {
+            background-color: #003a7c;
+        }
+        
+        #convertNumbersButton {
+            background-color: #5a007a;
+        }
+        #convertNumbersButton:hover {
+            background-color: #43005a;
+        }
+
+        /* NEW: Convert Years Button */
+        #convertYearsButton {
+            background-color: #8c003e;
+        }
+        #convertYearsButton:hover {
+            background-color: #6a002f;
+        }
+        
+        #findReplaceToggleButton {
+            background-color: #c97d00;
+        }
+        #findReplaceToggleButton:hover {
+            background-color: #a66600;
+        }
+        
+        #copyAllButton {
+            background-color: #333;
+        }
+        #copyAllButton.copied {
+            background-color: #155724;
+        }
+        #copyAllButton:hover {
+            background-color: #000;
+        }
+        
+        #importButton {
+            background-color: #006b7a;
+        }
+        #importButton:hover {
+            background-color: #004a55;
+        }
+
+        /* Container for the output chunks */
+        #outputContainer {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        /* Individual box for each text chunk */
+        .chunk-box {
+            background-color: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .chunk-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chunk-box h2 {
+            color: #007a43;
+            font-size: 1.3rem;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .move-controls {
+            display: flex;
+            gap: 4px;
+        }
+
+        .move-btn {
+            background-color: #f0f0f0;
+            color: #333;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .move-btn:hover {
+            background-color: #e0e0e0;
+        }
+
+        .copy-btn {
+            background-color: #eef;
+            color: #005a31;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 0.9rem;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .copy-btn.copied {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .chunk-textarea {
+            min-height: 150px;
+            background-color: #fafafa;
+        }
+
+        /* --- Stats Box --- */
+        .stats-box {
+            font-size: 0.9rem;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 4px 0;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .stats-box span {
+            font-weight: 500;
+        }
+        .stats-box .stat-chars.over-limit {
+            color: #d9534f;
+            font-weight: bold;
+        }
+
+        /* Error message style */
+        .chunk-error {
+            color: #d9534f;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-align: right;
+            height: 1.2em;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* --- Dark Mode --- */
+        body.dark-mode {
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+        }
+        body.dark-mode h1 {
+            color: #00c76c;
+        }
+        body.dark-mode #settings-row,
+        body.dark-mode #find-replace-box,
+        body.dark-mode .chunk-box {
+            background-color: #2c2c2c;
+            border-color: #444;
+        }
+        body.dark-mode #limitInput,
+        body.dark-mode #find-replace-box input,
+        body.dark-mode textarea {
+            background-color: #333;
+            color: #e0e0e0;
+            border-color: #555;
+        }
+        body.dark-mode #darkModeToggle {
+            background-color: #333;
+            color: #e0e0e0;
+            border-color: #555;
+        }
+        
+        body.dark-mode #clearButton {
+            background-color: #5a2a2a;
+            color: #f8d7da;
+            border-color: #721c24;
+        }
+        body.dark-mode #clearButton:hover {
+            background-color: #6a3a3a;
+        }
+        body.dark-mode .chunk-box h2 {
+            color: #00c76c;
+        }
+        body.dark-mode .stats-box {
+            color: #aaa;
+        }
+        body.dark-mode .move-btn {
+            background-color: #444;
+            color: #e0e0e0;
+            border-color: #666;
+        }
+        body.dark-mode .move-btn:hover {
+            background-color: #555;
+        }
+        body.dark-mode .copy-btn {
+            background-color: #3a4a3a;
+            color: #a0e0a0;
+            border-color: #5a7a5a;
+        }
+        body.dark-mode .copy-btn.copied {
+            background-color: #155724;
+            color: #d4edda;
+        }
+        body.dark-mode .chunk-textarea {
+            background-color: #222;
+        }
+        body.dark-mode #importButton {
+            background-color: #008c9e;
+        }
+        body.dark-mode #importButton:hover {
+            background-color: #00adbe;
+        }
+        body.dark-mode #processCleanButton {
+            background-color: #009a94;
+        }
+        body.dark-mode #processCleanButton:hover {
+            background-color: #00c2bc;
+        }
+        /* NEW: Dark mode for years button */
+        body.dark-mode #convertYearsButton {
+            background-color: #c90058;
+        }
+        body.dark-mode #convertYearsButton:hover {
+            background-color: #e00062;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1 style="margin-bottom: 0;">Bangla Text Processor</h1>
+            <button id="darkModeToggle" title="Toggle Dark Mode">🌙</button>
+        </div>
+
+        <div id="settings-row">
+            <div class="limit-group">
+                <label for="limitInput">Char Limit:</label>
+                <input type="number" id="limitInput" value="3000" min="100">
+            </div>
+        </div>
+        
+        <!-- Input Area -->
+        <div class="input-area">
+            <div class="input-controls">
+                <button id="clearButton" class="input-area-btn" title="Clear text">Clear</button>
+            </div>
+            <textarea
+                id="inputText"
+                placeholder="আপনার বাংলা টেক্সট এখানে পেস্ট করুন..."
+            ></textarea>
+        </div>
+
+        <input type="file" id="fileInput" accept=".txt,text/plain" style="display: none;">
+
+        <!-- Find/Replace Box (hidden) -->
+        <div id="find-replace-box">
+            <div class="find-replace-row">
+                <input type="text" id="findInput" placeholder="Find text...">
+                <input type="text" id="replaceInput" placeholder="Replace with...">
+            </div>
+            <div class="find-replace-buttons">
+                <button id="closeFindReplaceButton">Close</button>
+                <button id="performReplaceButton">Replace All</button>
+            </div>
+        </div>
+
+        <!-- Button Row -->
+        <div class="button-row">
+            <button id="processButton" title="Clean text and add lines around numbers">Find Numbers</button>
+            <button id="processCleanButton" title="Clean text without adding lines">Process Clean</button>
+            <button id="rebalanceButton">Re-balance All</button>
+            <button id="convertNumbersButton" title="Convert numbers (e.g., 1971 to 'এক হাজার...')">Convert Numbers</button>
+            <!-- MODIFIED BUTTON TEXT -->
+            <button id="convertYearsButton" title="Convert numbers (e.g., 1971 to 'উনিশশো...')">Convert Years (শো)</button>
+            <button id="findReplaceToggleButton">Find/Replace</button>
+            <button id="copyAllButton" title="Copy all parts to clipboard">Copy All</button>
+            <button id="importButton">Import .txt</button>
+        </div>
+
+        <!-- Output Area -->
+        <div id="outputContainer">
+            <!-- Processed chunks will be dynamically added here -->
+        </div>
+    </main>
+
+    <script>
+        // DOM Elements
+        const inputText = document.getElementById("inputText");
+        const processButton = document.getElementById("processButton");
+        const processCleanButton = document.getElementById("processCleanButton");
+        const rebalanceButton = document.getElementById("rebalanceButton");
+        const convertNumbersButton = document.getElementById("convertNumbersButton");
+        const convertYearsButton = document.getElementById("convertYearsButton"); 
+        const outputContainer = document.getElementById("outputContainer");
+        const limitInput = document.getElementById("limitInput");
+        const darkModeToggle = document.getElementById("darkModeToggle");
+        
+        const clearButton = document.getElementById("clearButton"); 
+        const copyAllButton = document.getElementById("copyAllButton");
+        const findReplaceToggleButton = document.getElementById("findReplaceToggleButton");
+        const findReplaceBox = document.getElementById("find-replace-box");
+        const findInput = document.getElementById("findInput");
+        const replaceInput = document.getElementById("replaceInput");
+        const performReplaceButton = document.getElementById("performReplaceButton");
+        const closeFindReplaceButton = document.getElementById("closeFindReplaceButton");
+        
+        const importButton = document.getElementById("importButton");
+        const fileInput = document.getElementById("fileInput");
+
+        let maxChunkLength = 3000;
+
+        // --- 1. Markdown Cleaning Function ---
+        function cleanMarkdown(text) {
+            let cleanedText = text;
+            cleanedText = cleanedText.replace(/\*\*(.*?)\*\*/g, "$1");
+            cleanedText = cleanedText.replace(/__(.*?)__/g, "$1");
+            cleanedText = cleanedText.replace(/\*(.*?)\*/g, "$1");
+            cleanedText = cleanedText.replace(/_(.*?)_/g, "$1");
+            return cleanedText;
+        }
+
+        // --- 2. Number Processing Function ---
+        function processNumbers(text) {
+            // Matches numbers with commas AND dots, but only if they are standalone
+            const numberRegex = /(?<![0-9০-৯,\.])([0-9০-৯]+(?:[,\.][0-9০-৯]+)*)(?![0-9০-৯,\.])/g;
+            return text.replace(numberRegex, "\n$1\n");
+        }
+
+        // --- 3. Split Master Text into Lines ---
+        function splitByLines(masterText) {
+            const lineRegex = /.*?(?:[।\n]|$)/g;
+            const lines = masterText.match(lineRegex) || [];
+            if (lines.length > 0 && lines[lines.length - 1] === "") {
+                lines.pop();
+            }
+            return lines;
+        }
+
+        // --- 4. Chunk Lines into Groups ---
+        function chunkLines(lines) {
+            const chunks = [];
+            let currentChunk = "";
+            maxChunkLength = parseInt(limitInput.value, 10) || 3000;
+
+            for (const line of lines) {
+                if (line.length > maxChunkLength) {
+                    if (currentChunk.length > 0) chunks.push(currentChunk);
+                    let linePart = line;
+                    while (linePart.length > maxChunkLength) {
+                        chunks.push(linePart.substring(0, maxChunkLength));
+                        linePart = linePart.substring(maxChunkLength);
+                    }
+                    currentChunk = linePart;
+                } else if (currentChunk.length + line.length > maxChunkLength) {
+                    chunks.push(currentChunk);
+                    currentChunk = line;
+                } else {
+                    currentChunk += line;
+                }
+            }
+            if (currentChunk.length > 0) chunks.push(currentChunk);
+            if (chunks.length === 0) chunks.push("");
+
+            return chunks;
+        }
+        
+        // --- NEW: Auto-Save Function ---
+        function saveOutputChunks() {
+            const allTextAreas = document.querySelectorAll(".chunk-textarea");
+            if (allTextAreas.length === 0) {
+                localStorage.removeItem('savedOutputChunks');
+                return;
+            }
+            const chunks = [];
+            allTextAreas.forEach(ta => chunks.push(ta.value));
+            localStorage.setItem('savedOutputChunks', JSON.stringify(chunks));
+        }
+
+        // --- 5. Main Processing Function (Event Handler) ---
+        function handleProcessClick() {
+            const rawText = inputText.value;
+            if (!rawText.trim()) {
+                outputContainer.innerHTML = "";
+                saveOutputChunks(); // Save empty output
+                return;
+            }
+            // This function uses processNumbers()
+            const processedText = processNumbers(cleanMarkdown(rawText));
+            const lines = splitByLines(processedText);
+            const chunks = chunkLines(lines);
+            renderChunks(chunks);
+        }
+        
+        function handleProcessCleanClick() {
+            const rawText = inputText.value;
+            if (!rawText.trim()) {
+                outputContainer.innerHTML = "";
+                saveOutputChunks(); // Save empty output
+                return;
+            }
+            // This function SKIPS processNumbers()
+            const processedText = cleanMarkdown(rawText);
+            const lines = splitByLines(processedText);
+            const chunks = chunkLines(lines);
+            renderChunks(chunks);
+        }
+
+        // --- 6. Re-balance Function ---
+        function handleRebalanceAll() {
+            const allTextAreas = document.querySelectorAll(".chunk-textarea");
+            if (allTextAreas.length === 0) return;
+            
+            let masterText = "";
+            allTextAreas.forEach(ta => {
+                masterText += ta.value;
+            });
+
+            const lines = splitByLines(masterText);
+            const chunks = chunkLines(lines);
+            renderChunks(chunks);
+        }
+
+        // --- 7. Render Chunks Function ---
+        function renderChunks(chunksArray) {
+            outputContainer.innerHTML = "";
+            const totalChunks = chunksArray.length;
+
+            chunksArray.forEach((chunk, index) => {
+                const partNum = index + 1;
+                const chunkId = `chunk-textarea-${partNum}`;
+
+                const chunkBox = document.createElement("div");
+                chunkBox.className = "chunk-box";
+                chunkBox.dataset.chunkIndex = index;
+
+                let moveControls = '<div class="move-controls">';
+                if (partNum > 1) {
+                    moveControls += `<button class="move-btn move-up-btn" title="Move first line to part ${partNum - 1}">⬆️</button>`;
+                }
+                if (partNum < totalChunks) {
+                    moveControls += `<button class="move-btn move-down-btn" title="Move last line to part ${partNum + 1}">⬇️</button>`;
+                }
+                moveControls += '</div>';
+
+                chunkBox.innerHTML = `
+                    <div class="chunk-box-header">
+                        <h2>Part ${partNum}</h2>
+                        <div class="header-buttons">
+                            ${moveControls}
+                            <button class="copy-btn" data-target-id="${chunkId}">Copy</button>
+                        </div>
+                    </div>
+                    <p class="chunk-error"></p>
+                    <div class="stats-box">
+                        <span class="stat-chars">Chars: 0</span>
+                        <span class="stat-words">Words: 0</span>
+                        <span class="stat-lines">Lines: 0</span>
+                    </div>
+                    <textarea class="chunk-textarea" id="${chunkId}" rows="10"></textarea>
+                `;
+                
+                const textArea = chunkBox.querySelector(".chunk-textarea");
+                textArea.value = chunk;
+                
+                outputContainer.appendChild(chunkBox);
+
+                const upBtn = chunkBox.querySelector(".move-up-btn");
+                const downBtn = chunkBox.querySelector(".move-down-btn");
+                const copyBtn = chunkBox.querySelector(".copy-btn");
+
+                if (upBtn) upBtn.addEventListener("click", () => handleMoveLineUp(chunkBox));
+                if (downBtn) downBtn.addEventListener("click", () => handleMoveLineDown(chunkBox));
+                if (copyBtn) copyBtn.addEventListener("click", () => handleCopyClick(copyBtn));
+                
+                // --- MODIFIED: Add listeners for auto-save ---
+                textArea.addEventListener("input", () => {
+                    updateStats(chunkBox);
+                    saveOutputChunks(); // Save on manual edit
+                });
+                updateStats(chunkBox);
+            });
+            
+            saveOutputChunks(); // Save whenever chunks are re-rendered
+        }
+
+        // --- 8. Line Movement Logic ---
+        
+        function cascadePushDown(chunkIndex, lineToInsert) {
+            let targetChunkBox = document.querySelector(`.chunk-box[data-chunk-index="${chunkIndex}"]`);
+            maxChunkLength = parseInt(limitInput.value, 10) || 3000;
+
+            if (!targetChunkBox) {
+                const partNum = chunkIndex + 1;
+                const chunkId = `chunk-textarea-${partNum}`;
+                const newChunkBox = document.createElement("div");
+                newChunkBox.className = "chunk-box";
+                newChunkBox.dataset.chunkIndex = chunkIndex;
+
+                let moveControls = '<div class="move-controls">';
+                moveControls += `<button class="move-btn move-up-btn" title="Move first line to part ${partNum - 1}">⬆️</button>`;
+                moveControls += '</div>';
+
+                newChunkBox.innerHTML = `
+                    <div class="chunk-box-header">
+                        <h2>Part ${partNum}</h2>
+                        <div class="header-buttons">
+                            ${moveControls}
+                            <button class="copy-btn" data-target-id="${chunkId}">Copy</button>
+                        </div>
+                    </div>
+                    <p class="chunk-error"></p>
+                    <div class="stats-box">
+                        <span class="stat-chars">Chars: 0</span>
+                        <span class="stat-words">Words: 0</span>
+                        <span class="stat-lines">Lines: 0</span>
+                    </div>
+                    <textarea class="chunk-textarea" id="${chunkId}" rows="10"></textarea>
+                `;
+                
+                outputContainer.appendChild(newChunkBox);
+                const textArea = newChunkBox.querySelector(".chunk-textarea");
+                textArea.value = lineToInsert;
+                
+                newChunkBox.querySelector(".move-up-btn").addEventListener("click", () => handleMoveLineUp(newChunkBox));
+                newChunkBox.querySelector(".copy-btn").addEventListener("click", () => handleCopyClick(newChunkBox.querySelector(".copy-btn")));
+                textArea.addEventListener("input", () => {
+                    updateStats(newChunkBox);
+                    saveOutputChunks(); // Save on manual edit
+                });
+                updateStats(newChunkBox);
+
+                const prevChunkBox = document.querySelector(`.chunk-box[data-chunk-index="${chunkIndex - 1}"]`);
+                if (prevChunkBox) {
+                    const controls = prevChunkBox.querySelector(".move-controls");
+                    if (!controls.querySelector(".move-down-btn")) {
+                        const downBtn = document.createElement("button");
+                        downBtn.className = "move-btn move-down-btn";
+                        downBtn.title = `Move last line to part ${partNum}`;
+                        downBtn.innerHTML = "⬇️";
+                        downBtn.addEventListener("click", () => handleMoveLineDown(prevChunkBox));
+                        controls.appendChild(downBtn);
+                    }
+                }
+                saveOutputChunks(); // Save new chunk structure
+                return; 
+            }
+
+            const targetTextArea = targetChunkBox.querySelector(".chunk-textarea");
+            const newText = lineToInsert + targetTextArea.value;
+
+            if (newText.length <= maxChunkLength) {
+                targetTextArea.value = newText;
+                updateStats(targetChunkBox);
+                saveOutputChunks(); // Save changed chunk
+                return; 
+            }
+
+            targetTextArea.value = newText;
+            const targetLines = splitByLines(targetTextArea.value);
+            const lineForNextPart = targetLines.pop();
+            targetTextArea.value = targetLines.join('');
+            updateStats(targetChunkBox);
+            
+            cascadePushDown(chunkIndex + 1, lineForNextPart);
+        }
+
+        function handleMoveLineDown(chunkBox) {
+            const chunkIndex = parseInt(chunkBox.dataset.chunkIndex);
+            const currentTextArea = chunkBox.querySelector(".chunk-textarea");
+            const lines = splitByLines(currentTextArea.value);
+
+            if (lines.length <= 1 && lines[0].trim() === "") return;
+
+            const lineToMove = lines.pop();
+            currentTextArea.value = lines.join('');
+            updateStats(chunkBox);
+            
+            cascadePushDown(chunkIndex + 1, lineToMove);
+            // saveOutputChunks() is called by cascadePushDown
+        }
+        
+        function handleMoveLineUp(chunkBox) {
+            const chunkIndex = parseInt(chunkBox.dataset.chunkIndex);
+            const prevChunkBox = document.querySelector(`.chunk-box[data-chunk-index="${chunkIndex - 1}"]`);
+            if (!prevChunkBox) return;
+
+            const currentTextArea = chunkBox.querySelector(".chunk-textarea");
+            const prevTextArea = prevChunkBox.querySelector(".chunk-textarea");
+
+            const lines = splitByLines(currentTextArea.value);
+            if (lines.length === 0 || (lines.length === 1 && lines[0].trim() === "")) return;
+
+            const lineToMove = lines.shift();
+            const remainingText = lines.join('');
+
+            maxChunkLength = parseInt(limitInput.value, 10) || 3000;
+            if (prevTextArea.value.length + lineToMove.length > maxChunkLength) {
+                showChunkError(chunkBox, `Won't fit! (Over ${maxChunkLength})`);
+                return;
+            }
+
+            currentTextArea.value = remainingText;
+            prevTextArea.value = prevTextArea.value + lineToMove;
+            updateAllStats();
+            saveOutputChunks(); // Save both changed chunks
+        }
+        
+        // --- 9. Stats, Error, and Copy Helpers ---
+        function calculateStats(text) {
+            const characters = text.length;
+            const words = (text.match(/\S+/g) || []).length;
+            const lines = splitByLines(text).filter(line => line.trim() !== "").length;
+            return { characters, words, lines };
+        }
+        
+        function updateStats(chunkBox) {
+            const textArea = chunkBox.querySelector(".chunk-textarea");
+            const stats = calculateStats(textArea.value);
+            const charsSpan = chunkBox.querySelector(".stat-chars");
+            const wordsSpan = chunkBox.querySelector(".stat-words");
+            const linesSpan = chunkBox.querySelector(".stat-lines");
+            
+            charsSpan.textContent = `Chars: ${stats.characters.toLocaleString()}`;
+            wordsSpan.textContent = `Words: ${stats.words.toLocaleString()}`;
+            linesSpan.textContent = `Lines: ${stats.lines.toLocaleString()}`;
+            
+            maxChunkLength = parseInt(limitInput.value, 10) || 3000;
+            if (stats.characters > maxChunkLength) {
+                charsSpan.classList.add("over-limit");
+            } else {
+                charsSpan.classList.remove("over-limit");
+            }
+        }
+        
+        function updateAllStats() {
+            document.querySelectorAll(".chunk-box").forEach(box => updateStats(box));
+        }
+
+        function showChunkError(chunkBox, message) {
+            const errorP = chunkBox.querySelector(".chunk-error");
+            errorP.textContent = message;
+            setTimeout(() => {
+                errorP.textContent = "";
+            }, 3000);
+        }
+
+        function handleCopyClick(button) {
+            const targetId = button.dataset.targetId;
+            const textArea = document.getElementById(targetId);
+            if (!textArea) return;
+            
+            const showSuccess = () => {
+                button.textContent = "Copied!";
+                button.classList.add("copied");
+                setTimeout(() => {
+                    button.textContent = "Copy";
+                    button.classList.remove("copied");
+                }, 2000);
+            };
+
+            navigator.clipboard.writeText(textArea.value).then(showSuccess).catch(err => {
+                console.warn("Copy failed (navigator), trying fallback:", err.message);
+                try {
+                    textArea.select();
+                    document.execCommand("copy");
+                    showSuccess();
+                } catch (e) { 
+                    console.error("Copy failed (fallback):", e.message); 
+                }
+            });
+        }
+
+        // --- 10. Dark Mode Logic ---
+        function setDarkMode(isDark) {
+            if (isDark) {
+                document.body.classList.add("dark-mode");
+                darkModeToggle.textContent = "☀️";
+                localStorage.setItem("darkMode", "enabled");
+            } else {
+                document.body.classList.remove("dark-mode");
+                darkModeToggle.textContent = "🌙";
+                localStorage.setItem("darkMode", "disabled");
+            }
+        }
+
+        darkModeToggle.addEventListener("click", () => {
+            const isDarkMode = document.body.classList.contains("dark-mode");
+            setDarkMode(!isDarkMode);
+        });
+        
+        // --- 11. Number to Words Conversion Logic (From You!) ---
+        
+        function banglaToEnglishDigits(str){
+          const map = {'০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9'};
+          return str.replace(/[০-৯]/g, d => map[d]);
+        }
+
+        const WORDS_0_99 = [
+          'শূন্য','এক','দুই','তিন','চার','পাঁচ','ছয়','সাত','আট','নয়',
+          'দশ','এগারো','বারো','তেরো','চৌদ্দ','পনেরো','ষোল','সতেরো','আঠারো','উনিশ',
+          'বিশ','একুশ','বাইশ','তেইশ','চব্বিশ','পঁচিশ','ছাব্বিশ','সাতাশ','আঠাশ','ঊনত্রিশ',
+          'ত্রিশ','একত্রিশ','বত্রিশ','তেত্রিশ','চৌত্রিশ','পঁয়ত্রিশ','ছত্রিশ','সাইত্রিশ','আটত্রিশ','ঊনচল্লিশ',
+          'চল্লিশ','একচল্লিশ','বিয়াল্লিশ','তেতাল্লিশ','চুয়াল্লিশ','পঁয়তাল্লিশ','ছেচল্লিশ','সাতচল্লিশ','আটচল্লিশ','ঊনপঞ্চাশ',
+          'পঞ্চাশ','একান্ন','বাহান্ন',
+          'তেপান্ন', // <-- BUG FIX
+          'চুয়ান্ন','পঞ্চান্ন',
+          'ছাপ্পান্ন',
+          'সাতান্ন','আটান্ন','ঊনষাট',
+          'ষাট','একষট্টি','বাষট্টি','তেষট্টি','চৌষট্টি','পঁয়ষট্টি','ছেষট্টি','সাতষট্টি','আটষট্টি','ঊনসত্তর',
+          'সত্তর','একাত্তর','বাহাত্তর','তেহাত্তর','চুয়াত্তর','পঁচাত্তর','ছিয়াত্তর','সাতাত্তর','আটাত্তর','ঊনআশি',
+          'আশি','একাশি','বিরাশি','তিরাশি','চুরাশি','পঁচাশি','ছিয়াশি','সাতাশি','আটাশি','ঊননব্বই',
+          'নব্বই','একানব্বই','বিরানব্বই','তিরানব্বই','চুরানব্বই','পঁচানব্বই','ছিয়ানব্বই','সাতানব্বই','আটানব্বই','নিরানব্বই'
+        ];
+
+        function twoDigit(num) {
+          if (num <= 99) return WORDS_0_99[num];
+          return '';
+        }
+
+        function threeDigit(num) {
+          if (num === 0) return '';
+          let out = [];
+          const h = Math.floor(num / 100);
+          const rem = num % 100;
+          if (h > 0) out.push(WORDS_0_99[h] + ' শত');
+          if (rem > 0) out.push(twoDigit(rem));
+          return out.join(' ').trim();
+        }
+
+        // --- STANDARD CONVERSION ---
+        function numberToBanglaWordsRaw(num) {
+          if (num === 0) return 'শূন্য';
+          if (num > 9999999999) return 'সংখ্যা খুব বড়';
+
+          const croreVal = Math.floor(num / 10000000);
+          const lakhVal = Math.floor((num % 10000000) / 100000);
+          const thousandVal = Math.floor((num % 100000) / 1000);
+          const hundredVal = num % 1000;
+
+          const parts = [];
+          if (croreVal) parts.push(threeDigit(croreVal) + ' কোটি');
+          if (lakhVal) parts.push(threeDigit(lakhVal) + ' লক্ষ');
+          if (thousandVal) parts.push(threeDigit(thousandVal) + ' হাজার');
+          if (hundredVal) parts.push(threeDigit(hundredVal));
+
+          return parts.join(' ').replace(/\s+/g,' ').trim();
+        }
+
+        function numberToBanglaWords(numStr) {
+          if (numStr.includes('.')) {
+            const [intPart, decPart] = numStr.split('.');
+            const intNum = parseInt(intPart || '0');
+            const mainText = numberToBanglaWordsRaw(intNum);
+
+            const banglaDigits = ['শূন্য','এক','দুই','তিন','চার','পাঁচ','ছয়','সাত','আট','নয়'];
+            const decimalText = decPart.split('').map(d => banglaDigits[parseInt(d)] || '').join(' ');
+
+            return mainText + ' দশমিক ' + decimalText.trim();
+          } else {
+            return numberToBanglaWordsRaw(parseInt(numStr));
+          }
+        }
+
+        function masterConvertNumber(numStr) {
+            let cleaned = banglaToEnglishDigits(numStr);
+            cleaned = cleaned.replace(/[,\s]/g, ""); // remove commas & spaces
+            
+            const negative = cleaned.startsWith('-');
+            cleaned = cleaned.replace(/^[-+]/, '');
+
+            if (!/^\d*\.?\d+$/.test(cleaned)) {
+                return numStr; 
+            }
+
+            const result = numberToBanglaWords(cleaned);
+            return (negative ? "মাইনাস " : "") + result;
+        }
+        
+        function handleNumberConversionClick() {
+            const allTextAreas = document.querySelectorAll(".chunk-textarea");
+            if (allTextAreas.length === 0) return;
+
+            const megaRegex = /([0-9০-৯]+(?:[,\.][0-9০-৯]+)*)-([0-9০-৯]+(?:[,\.][0-9০-৯]+)*)|((?:-)?([0-9০-৯]+(?:[,\.][0-9০-৯]+)*))/g;
+
+            allTextAreas.forEach(ta => {
+                let text = ta.value;
+                let newText = text.replace(megaRegex, (match, num1, num2, standaloneNum) => {
+                    
+                    if (num1 && num2) {
+                        return `${masterConvertNumber(num1)} থেকে ${masterConvertNumber(num2)}`;
+                    }
+                    if (standaloneNum) {
+                        return masterConvertNumber(standaloneNum);
+                    }
+                    return match;
+                });
+                
+                ta.value = newText;
+            });
+
+            handleRebalanceAll();
+        }
+
+        // --- "SHOTO" (YEAR) CONVERSION ---
+        function numberToBanglaWordsYearRaw(num) {
+          if (num === 0) return 'শূন্য';
+          if (num > 9999999999) return 'সংখ্যা খুব বড়';
+
+          // --- MODIFIED "SHOTO" LOGIC ---
+          // Only applies from 1100 to 1999
+          if (num >= 1100 && num <= 1999) { 
+              const shotoVal = Math.floor(num / 100);
+              const remVal = num % 100;
+              const parts = [];
+              parts.push(twoDigit(shotoVal) + 'শো'); // e.g., 'উনিশশো'
+              if (remVal > 0) parts.push(twoDigit(remVal)); // e.g., 'একাত্তর'
+              return parts.join(' ').trim();
+          }
+          // --- END MODIFIED LOGIC ---
+
+          // Original logic for all other numbers (0-1099, 2000+)
+          const croreVal = Math.floor(num / 10000000);
+          const lakhVal = Math.floor((num % 10000000) / 100000);
+          const thousandVal = Math.floor((num % 100000) / 1000);
+          const hundredVal = num % 1000;
+
+          const parts = [];
+          if (croreVal) parts.push(threeDigit(croreVal) + ' কোটি');
+          if (lakhVal) parts.push(threeDigit(lakhVal) + ' লক্ষ');
+          if (thousandVal) parts.push(threeDigit(thousandVal) + ' হাজার');
+          if (hundredVal) parts.push(threeDigit(hundredVal));
+
+          return parts.join(' ').replace(/\s+/g,' ').trim();
+        }
+        
+        function numberToBanglaWordsYear(numStr) {
+          if (numStr.includes('.')) {
+            const [intPart, decPart] = numStr.split('.');
+            const intNum = parseInt(intPart || '0');
+            // Use the new "YearRaw" function
+            const mainText = numberToBanglaWordsYearRaw(intNum);
+
+            // Decimal part is unchanged
+            const banglaDigits = ['শূন্য','এক','দুই','তিন','চার','পাঁচ','ছয়','সাত','আট','নয়'];
+            const decimalText = decPart.split('').map(d => banglaDigits[parseInt(d)] || '').join(' ');
+
+            return mainText + ' দশমিক ' + decimalText.trim();
+          } else {
+            // Use the new "YearRaw" function
+            return numberToBanglaWordsYearRaw(parseInt(numStr));
+          }
+        }
+        
+        function masterConvertNumberYear(numStr) {
+            let cleaned = banglaToEnglishDigits(numStr);
+            cleaned = cleaned.replace(/[,\s]/g, ""); // remove commas & spaces
+            
+            const negative = cleaned.startsWith('-');
+            cleaned = cleaned.replace(/^[-+]/, '');
+
+            if (!/^\d*\.?\d+$/.test(cleaned)) {
+                return numStr; 
+            }
+
+            // Use the new "Year" function
+            const result = numberToBanglaWordsYear(cleaned);
+            return (negative ? "মাইনাস " : "") + result;
+        }
+
+        function handleYearConversionClick() {
+            const allTextAreas = document.querySelectorAll(".chunk-textarea");
+            if (allTextAreas.length === 0) return;
+
+            // Same regex as before
+            const megaRegex = /([0-9০-৯]+(?:[,\.][0-9০-৯]+)*)-([0-9০-৯]+(?:[,\.][0-9০-৯]+)*)|((?:-)?([0-9০-৯]+(?:[,\.][0-9০-৯]+)*))/g;
+
+            allTextAreas.forEach(ta => {
+                let text = ta.value;
+                let newText = text.replace(megaRegex, (match, num1, num2, standaloneNum) => {
+                    
+                    if (num1 && num2) {
+                        // Use the new "Year" master function
+                        return `${masterConvertNumberYear(num1)} থেকে ${masterConvertNumberYear(num2)}`;
+                    }
+                    if (standaloneNum) {
+                        // Use the new "Year" master function
+                        return masterConvertNumberYear(standaloneNum);
+                    }
+                    return match; 
+                });
+                
+                ta.value = newText;
+            });
+
+            handleRebalanceAll();
+        }
+
+        // --- 12. Clipboard and Find/Replace Logic ---
+        
+        clearButton.addEventListener("click", () => {
+            inputText.value = "";
+            localStorage.removeItem('savedInputText'); // Clear saved input
+            outputContainer.innerHTML = ""; // Clear output
+            saveOutputChunks(); // Save empty output
+        });
+        
+        copyAllButton.addEventListener("click", () => {
+            const allTextAreas = document.querySelectorAll(".chunk-textarea");
+            if (allTextAreas.length === 0) return;
+            
+            let masterText = "";
+            allTextAreas.forEach(ta => {
+                masterText += ta.value;
+            });
+            
+            const showSuccess = () => {
+                copyAllButton.textContent = "Copied All!";
+                copyAllButton.classList.add("copied");
+                setTimeout(() => {
+                    copyAllButton.textContent = "Copy All";
+                    copyAllButton.classList.remove("copied");
+                }, 2000);
+            };
+            
+            navigator.clipboard.writeText(masterText).then(showSuccess).catch(err => {
+                console.warn("Copy all failed (navigator), trying fallback:", err.message);
+                // Fallback method
+                try {
+                    const tempTextArea = document.createElement("textarea");
+                    tempTextArea.value = masterText;
+                    tempTextArea.style.position = "absolute";
+                    tempTextArea.style.left = "-9999px";
+                    document.body.appendChild(tempTextArea);
+                    tempTextArea.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(tempTextArea);
+                    showSuccess();
+                } catch (e) {
+                    console.error("Copy all failed (fallback):", e.message);
+                }
+            });
+        });
+        
+        findReplaceToggleButton.addEventListener("click", () => {
+            const isVisible = findReplaceBox.style.display === "flex";
+            findReplaceBox.style.display = isVisible ? "none" : "flex";
+        });
+        
+        closeFindReplaceButton.addEventListener("click", () => {
+            findReplaceBox.style.display = "none";
+        });
+        
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+        
+        performReplaceButton.addEventListener("click", () => {
+            const findValue = findInput.value;
+            const replaceValue = replaceInput.value;
+            
+            if (!findValue) return; 
+            
+            const findRegex = new RegExp(escapeRegExp(findValue), 'g');
+            
+            const allTextAreas = document.querySelectorAll(".chunk-textarea");
+            if (allTextAreas.length === 0) return;
+            
+            allTextAreas.forEach(ta => {
+                ta.value = ta.value.replace(findRegex, replaceValue);
+            });
+            
+            handleRebalanceAll();
+            
+            findReplaceBox.style.display = "none";
+            findInput.value = "";
+            replaceInput.value = "";
+        });
+
+        // --- 13. Initial Load Logic ---
+        
+        limitInput.addEventListener("input", () => {
+             maxChunkLength = parseInt(limitInput.value, 10) || 3000;
+             updateAllStats();
+             localStorage.setItem('savedCharLimit', maxChunkLength); // Save limit
+        });
+
+        if (localStorage.getItem("darkMode") === "enabled") {
+            setDarkMode(true);
+        }
+        
+        // Auto-save for input text
+        inputText.addEventListener('input', () => {
+            localStorage.setItem('savedInputText', inputText.value);
+        });
+        
+        // Load saved session
+        function loadSession() {
+            const savedInput = localStorage.getItem('savedInputText');
+            if (savedInput) {
+                inputText.value = savedInput;
+            }
+            
+            // NEW: Load saved char limit
+            const savedLimit = localStorage.getItem('savedCharLimit');
+            if (savedLimit) {
+                limitInput.value = savedLimit;
+                maxChunkLength = parseInt(savedLimit, 10);
+            }
+
+            const savedChunksJSON = localStorage.getItem('savedOutputChunks');
+            if (savedChunksJSON) {
+                try {
+                    const savedChunks = JSON.parse(savedChunksJSON);
+                    if (Array.isArray(savedChunks) && savedChunks.length > 0 && (savedChunks.length > 1 || savedChunks[0] !== "")) {
+                        renderChunks(savedChunks);
+                    }
+                } catch (e) {
+                    console.error("Failed to load saved chunks:", e);
+                    localStorage.removeItem('savedOutputChunks');
+                }
+            }
+        }
+
+        // Attach Initial Event Listeners
+        processButton.addEventListener("click", handleProcessClick);
+        processCleanButton.addEventListener("click", handleProcessCleanClick); 
+        rebalanceButton.addEventListener("click", handleRebalanceAll);
+        convertNumbersButton.addEventListener("click", handleNumberConversionClick);
+        convertYearsButton.addEventListener("click", handleYearConversionClick); 
+        
+        // Import Listeners
+        importButton.addEventListener("click", () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) {
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = (event) => {
+                inputText.value = event.target.result;
+                // Save imported text to session
+                localStorage.setItem('savedInputText', event.target.result); 
+                e.target.value = null; 
+            };
+            
+            reader.onerror = (err) => {
+                console.error("File reading error:", err);
+            };
+            
+            reader.readAsText(file);
+        });
+        
+        // --- Load session on startup ---
+        loadSession();
+
+    </script>
+</body>
+</html>
